@@ -1,0 +1,17 @@
+{
+  "name": "SHAPE 30",
+  "short_name": "SHAPE 30",
+  "description": "Acompanhe 30 dias de treino: desempenho, recuperação e histórico.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0A0C0B",
+  "theme_color": "#0A0C0B",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

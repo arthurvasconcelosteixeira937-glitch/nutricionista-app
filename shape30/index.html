@@ -51,6 +51,13 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .saved{font-size:11px;color:var(--faint);display:flex;align-items:center;gap:5px;transition:color .3s}
 .saved::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 .saved.flash{color:var(--green)}
+.install-btn{height:42px;border-radius:12px;border:0;background:var(--green);color:var(--green-ink);font-weight:800;font-size:13.5px;display:inline-flex;align-items:center;gap:6px;padding:0 12px}
+.install-btn svg.i{width:18px;height:18px;stroke-width:2.4}
+.steps{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none;counter-reset:st}
+.steps li{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center;background:var(--surface-2);border-radius:14px;padding:12px;font-size:14.5px;counter-increment:st}
+.steps li::before{content:counter(st);width:34px;height:34px;border-radius:50%;background:var(--green);color:var(--green-ink);display:grid;place-items:center;font-family:var(--font-display);font-weight:800;font-size:19px}
+.steps svg{width:20px;height:20px;vertical-align:-4px;fill:none;stroke:var(--text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.url{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;word-break:break-all;user-select:all;-webkit-user-select:all}
 .icon-btn{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--text)}
 
 main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px calc(100px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px}
@@ -298,6 +305,7 @@ input[type=date]{height:46px;border-radius:12px;border:1px solid var(--line);bac
 
 .toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--text);color:var(--bg);font-weight:700;font-size:13.5px;padding:10px 16px;border-radius:12px;max-width:calc(100% - 32px);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 
+@media (max-width:390px){ .saved{display:none} }
 @media (max-width:370px){
   .hero{grid-template-columns:1fr;justify-items:center;text-align:center}
   .hero-info{align-items:center;width:100%}
@@ -317,6 +325,9 @@ input[type=date]{height:46px;border-radius:12px;border:1px solid var(--line);bac
     </div>
     <div class="top-actions">
       <span class="saved" id="saved">salvo</span>
+      <button class="install-btn" id="installBtn" data-action="install" hidden>
+        <svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg>Instalar
+      </button>
       <button class="icon-btn" data-action="open-settings" aria-label="Ajustes e perfil">
         <svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
       </button>
@@ -414,6 +425,11 @@ const isTraining = t => t==='A' || t==='B' || t==='C';
 const weekOf = d => d<=7 ? 1 : d<=14 ? 2 : d<=21 ? 3 : 4;
 const WEEK_RANGE = ['1–7','8–14','15–21','22–30'];
 const planFor = d => CYCLE[(d-1) % 7];
+const APP_URL = 'https://arthurvasconcelosteixeira937-glitch.github.io/nutricionista-app/';
+const PWA_BUILD = !!window.SHAPE30_PWA;
+const isStandalone = () => { try{ return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }catch(e){ return false; } };
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let installPrompt = null;
 const CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
 /* ---------- Estado ---------- */
@@ -1069,6 +1085,31 @@ function daySheet(d){
     </div>` : ''}
   `);
 }
+function installSheet(){
+  const share = '<svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>';
+  const plus = '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+  const iosSteps = `<ol class="steps">
+      <li><span>No Safari, toque em <b>Compartilhar</b> ${share} na barra de baixo.</span></li>
+      <li><span>Role a lista e toque em <b>Adicionar à Tela de Início</b> ${plus}</span></li>
+      <li><span>Toque em <b>Adicionar</b>. O ícone do SHAPE 30 aparece na sua tela inicial.</span></li>
+    </ol>`;
+  let body;
+  if(installPrompt){
+    body = `<p class="muted">Toque no botão abaixo e confirme. O SHAPE 30 vai para a tela inicial como um app.</p><button class="btn primary block" data-action="install-now">Instalar agora</button>`;
+  } else if(PWA_BUILD){
+    body = isIOS
+      ? `<p class="muted">No iPhone a Apple só permite instalar pelo menu do Safari. É uma vez só; depois é só tocar no ícone.</p>${iosSteps}`
+      : `<p class="muted">Abra o menu do navegador (⋮) e toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</p>`;
+  } else {
+    body = `<p class="muted">Para virar app no celular, abra o SHAPE 30 pelo endereço dele no <b>Safari</b>:</p>
+      <div class="url" id="appUrl">${APP_URL}</div>
+      <button class="btn primary block" data-action="copy-url">Copiar link</button>
+      <p class="small muted">Cole o link no Safari e depois siga os passos:</p>
+      ${iosSteps}
+      <p class="note">Os registros feitos aqui não passam sozinhos para o app instalado. Antes, toque em Ajustes → <b>Copiar backup</b> e, no app instalado, use <b>Restaurar backup</b>.</p>`;
+  }
+  openSheet(`<div class="sheet-head"><h2>Instalar no celular</h2><button class="icon-btn" data-action="close-sheet" aria-label="Fechar"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>${body}`);
+}
 function settingsSheet(){
   const src = state;
   openSheet(`
@@ -1144,6 +1185,9 @@ function refreshSession(id){
 const actions = {
   'tab': b => go(b.dataset.v),
   'open-settings': () => settingsSheet(),
+  'install': () => installSheet(),
+  'install-now': () => { if(!installPrompt) return; const p = installPrompt; installPrompt = null; closeSheet(); p.prompt(); p.userChoice && p.userChoice.then(c => { if(c && c.outcome === 'accepted') toast('SHAPE 30 instalado'); updateInstallBtn(); }); },
+  'copy-url': () => { const sel = () => { const r = document.createRange(); r.selectNodeContents($('#appUrl')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('Link selecionado: toque em Copiar'); }; try{ navigator.clipboard.writeText(APP_URL).then(()=>toast('Link copiado'), sel); }catch(e){ sel(); } },
   'close-sheet': () => closeSheet(),
   'modal-cancel': () => closeModal(),
   'modal-ok': () => { const f = modalOk; closeModal(); f && f(); },
@@ -1285,6 +1329,11 @@ function go(tab){
 window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if(TABS.includes(t) && t !== ui.tab){ ui.tab = t; render(); window.scrollTo(0,0); } });
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(drawAll, 150); });
 document.addEventListener('visibilitychange', () => { if(!document.hidden) render(); });
+
+function updateInstallBtn(){ const b = $('#installBtn'); if(b) b.hidden = isStandalone(); }
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; updateInstallBtn(); });
+window.addEventListener('appinstalled', () => { installPrompt = null; updateInstallBtn(); });
+updateInstallBtn();
 
 const h = location.hash.slice(1);
 ui.tab = TABS.includes(h) ? h : 'inicio';
